@@ -1,0 +1,179 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="pool_world">
+
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <latitude_deg>63.520000</latitude_deg>
+      <longitude_deg>10.350000</longitude_deg>
+      <elevation>0</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <gravity>0 0 -9.81</gravity>
+    <magnetic_field>6e-6 2e-5 -4e-5</magnetic_field>
+    <atmosphere type="adiabatic"/>
+    <scene>
+      <ambient>0.4 0.4 0.45 1</ambient>
+      <background>0.85 0.9 1 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <physics name="dart" type="dart">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 100 0 0 0</pose>
+      <diffuse>0.9 0.9 0.85 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+    </light>
+
+    <!-- Pool geometry (static): 50m x 25m; depth 2.2m, water surface z=0 -->
+    <model name="pool_structure">
+      <static>true</static>
+      <pose>0 0 -2.2 0 0 0</pose>
+
+      <include>
+        <uri>model://pool_ground25</uri>
+        <pose>0 0 0 0 0 0</pose>
+      </include>
+
+      <link name="wall_x_pos">
+        <pose>25.15 0 1.1 0 0 0</pose>
+        <collision name="col">
+          <geometry><box><size>0.3 25.6 2.2</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.3 25.6 2.2</size></box></geometry>
+          <material>
+            <ambient>0.7 0.8 0.9 1</ambient>
+            <diffuse>0.7 0.8 0.9 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <link name="wall_x_neg">
+        <pose>-25.15 0 1.1 0 0 0</pose>
+        <collision name="col">
+          <geometry><box><size>0.3 25.6 2.2</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>0.3 25.6 2.2</size></box></geometry>
+          <material>
+            <ambient>0.7 0.8 0.9 1</ambient>
+            <diffuse>0.7 0.8 0.9 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <link name="wall_y_pos">
+        <pose>0 12.65 1.1 0 0 0</pose>
+        <collision name="col">
+          <geometry><box><size>50 0.3 2.2</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>50 0.3 2.2</size></box></geometry>
+          <material>
+            <ambient>0.7 0.8 0.9 1</ambient>
+            <diffuse>0.7 0.8 0.9 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+      </link>
+
+      <link name="wall_y_neg">
+        <pose>0 -12.65 1.1 0 0 0</pose>
+        <collision name="col">
+          <geometry><box><size>50 0.3 2.2</size></box></geometry>
+        </collision>
+        <visual name="vis">
+          <geometry><box><size>50 0.3 2.2</size></box></geometry>
+          <material>
+            <ambient>0.7 0.8 0.9 1</ambient>
+            <diffuse>0.7 0.8 0.9 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Visual water surface at z=0 -->
+    <model name="water_surface">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="surface">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>50.3 25.6</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.1 0.35 0.55 0.6</ambient>
+            <diffuse>0.1 0.4 0.65 0.6</diffuse>
+            <specular>0.8 0.9 1 0.6</specular>
+          </material>
+          <transparency>0.4</transparency>
+        </visual>
+      </link>
+    </model>
+
+    <plugin filename="gz-sim-buoyancy-system" name="gz::sim::systems::Buoyancy">
+      <graded_buoyancy>
+        <default_density>1000</default_density>
+        <density_change>
+          <above_depth>0</above_depth>
+          <density>1</density>
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+
+    <!-- Primary AUV: BlueROV2 Heavy facing +Y downrange -->
+    <include>
+      <uri>model://bluerov2_heavy</uri>
+      <pose>0.0 -8.0 -0.2 0 0 1.5708</pose>
+    </include>
+
+    <!-- SAUVC Poles Task: red, yellow, blue floor-anchored poles -->
+    <include>
+      <uri>model://sauvc_pole_red</uri>
+      <name>sauvc_pole_red</name>
+      <pose>-2.2 -1.0 -2.2 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://sauvc_pole_yellow</uri>
+      <name>sauvc_pole_yellow</name>
+      <pose>0.0 2.0 -2.2 0 0 0</pose>
+    </include>
+
+    <include>
+      <uri>model://sauvc_pole_blue</uri>
+      <name>sauvc_pole_blue</name>
+      <pose>2.2 -0.5 -2.2 0 0 0</pose>
+    </include>
+
+  </world>
+</sdf>
