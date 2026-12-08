@@ -17,7 +17,7 @@ services:
     environment:
       - VEHICLE=ArduSub
       - MODEL=vectored
-      - PATH=/usr/local/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      - PATH=/opt/mavenv/bin:/usr/local/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     volumes:
       - ./ardupilot:/ardupilot_data
       - ./docker/ardusub_frame_config.parm:/ardusub_frame_config.parm:ro
@@ -75,7 +75,7 @@ services:
     # ipc: host
     # Higher CPU priority - Gazebo + ArduPilot plugin are both CPU-heavy
     cpu_shares: 2048
-    cpus: 6
+    cpus: ${MIRA_SIM_CPUS:-4}
     oom_score_adj: -500
     environment:
       - DISPLAY=${DISPLAY}
@@ -102,6 +102,7 @@ services:
       # Forcing UDP-only transport fixes it immediately. Must match on the
       # host side too (see Makefile's `export FASTDDS_BUILTIN_TRANSPORTS`).
       - FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+      - GZ_IP=127.0.0.1
     volumes:
       - /dev/shm:/dev/shm
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
@@ -146,7 +147,7 @@ services:
     runtime: nvidia
     # ipc: host
     cpu_shares: 2048
-    cpus: 6
+    cpus: ${MIRA_SIM_CPUS:-4}
     oom_score_adj: -500
     environment:
       - DISPLAY=${DISPLAY}
@@ -162,6 +163,7 @@ services:
       # DDS discovery across the host/container boundary via FastDDS's SHM
       # transport; force UDP-only.
       - FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+      - GZ_IP=127.0.0.1
     deploy:
       resources:
         reservations:

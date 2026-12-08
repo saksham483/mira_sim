@@ -1,4 +1,4 @@
-.PHONY: master alt_master build source install-deps submodules update install-udev bs fix-vscode dashboard telemetry-viz simulator-gz simulator-tacc-gz simulator-sauvc-gz sitl shell exec-gz exec-sitl bringup-gz bringup-tacc bringup-sauvc bringdown
+.PHONY: master alt_master build source install-deps submodules update install-udev bs fix-vscode dashboard telemetry-viz simulator-gz simulator-tacc-gz simulator-sauvc-gz simulator-sauvc-poles-gz sitl shell exec-gz exec-sitl bringup-gz bringup-tacc bringup-sauvc bringup-sauvc-poles bringdown
 
 export FORCE_COLOR=1
 export RCUTILS_COLORIZED_OUTPUT=1
@@ -182,6 +182,11 @@ simulator-sauvc-gz: $(XAUTH)
 	docker compose up --no-recreate -d $(GZ_SERVICE)
 	docker compose exec $(GZ_SERVICE) bash -c "source /tmp/gz-render-env.sh 2>/dev/null; exec gz sim $(GZ_ARGS) /workspace/sauvc_sim/worlds/sauvc25.world"
 
+simulator-sauvc-poles-gz: $(XAUTH)
+	@echo "🚀 Gazebo service: $(GZ_SERVICE)"
+	docker compose up --no-recreate -d $(GZ_SERVICE)
+	docker compose exec $(GZ_SERVICE) bash -c "source /tmp/gz-render-env.sh 2>/dev/null; exec gz sim $(GZ_ARGS) /workspace/worlds/sauvc_poles.world"
+
 # Both use `up --no-recreate -d` so the container is persistent:
 # Ctrl-C stops `gz sim` (the exec) without removing the container; the container
 # itself stays `Up` and is reused on next `make simulator-*` without recreation.
@@ -268,10 +273,21 @@ bringup-sauvc: check-tmux $(XAUTH)
 	tmux select-window -t mira-sauvc:0
 	@if [ -n "$$TMUX" ]; then tmux switch-client -t mira-sauvc; else tmux attach -t mira-sauvc; fi
 
+bringup-sauvc-poles: check-tmux $(XAUTH)
+	@if tmux has-session -t mira-sauvc-poles 2>/dev/null; then \
+		echo "⚠️  tmux session mira-sauvc-poles already exists. Attach: tmux attach -t mira-sauvc-poles | Kill: tmux kill-session -t mira-sauvc-poles"; exit 1; fi
+	@echo "🚀 Bringup SAUVC Poles - tmux session mira-sauvc-poles [$(GZ_SERVICE)]$(if $(filter 1,$(NO_ARDUPILOT)), [NO_ARDUPILOT=1],)"
+	tmux new-session -d -s mira-sauvc-poles -n sitl '$(SITL_CMD)'
+	tmux new-window -t mira-sauvc-poles:1 -n bridge 'bash -c "echo Waiting for Gazebo to be ready...; sleep 5; docker compose up --no-recreate -d $(GZ_SERVICE) && docker compose exec $(GZ_SERVICE) bash -c \"source /opt/ros/jazzy/setup.bash && exec ros2 run ros_gz_bridge parameter_bridge /cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist /front_camera/left/image_raw@sensor_msgs/msg/Image@gz.msgs.Image /front_camera/right/image_raw@sensor_msgs/msg/Image@gz.msgs.Image /sim/front_camera/points@sensor_msgs/msg/PointCloud2@gz.msgs.PointCloudPacked /bottom_camera@sensor_msgs/msg/Image@gz.msgs.Image /world/pool_world/create@ros_gz_interfaces/srv/SpawnEntity --ros-args -r __ns:=/sauvc_poles_bridge\"; exec bash"'
+	tmux new-window -t mira-sauvc-poles:2 -n gazebo 'bash -c "docker compose up --no-recreate -d $(GZ_SERVICE) && docker compose exec $(GZ_SERVICE) bash -c \"source /tmp/gz-render-env.sh 2>/dev/null; exec gz sim $(GZ_ARGS) /workspace/worlds/sauvc_poles.world\"; exec bash"'
+	tmux select-window -t mira-sauvc-poles:0
+	@if [ -n "$$TMUX" ]; then tmux switch-client -t mira-sauvc-poles; else tmux attach -t mira-sauvc-poles; fi
+
 bringdown:
 	@echo "🛑 Stopping bringup containers..."
 	docker compose stop -t 0
 	@echo "🛑 Exiting tmux bringup sessions..."
+	@tmux kill-session -t mira-sauvc-poles 2>/dev/null || true
 	@tmux kill-session -t mira-sauvc 2>/dev/null || true
 	@tmux kill-session -t mira-tacc 2>/dev/null || true
 	@tmux kill-session -t mira-gz 2>/dev/null || true
@@ -454,11 +470,13 @@ help:
 	$(info   simulator-gz      - Run Gazebo with the base BlueROV2 Heavy world)
 	$(info   simulator-tacc-gz - Run Gazebo with the TACC pipeline world)
 	$(info   simulator-sauvc-gz - Run Gazebo with the SAUVC world)
+	$(info   simulator-sauvc-poles-gz - Run Gazebo with the SAUVC poles world)
 	$(info   exec-gz           - Interactive bash shell in Gazebo container)
 	$(info   exec-sitl         - Interactive bash shell in SITL container)
 	$(info   bringup-gz        - tmux 3-window bringup (sitl, bridge ros_gz_bridge, gazebo bluerov2_heavy))
 	$(info   bringup-tacc      - tmux 3-window bringup (sitl, bridge ros_gz_bridge, gazebo tacc.world))
 	$(info   bringup-sauvc     - tmux 3-window bringup (sitl, bridge ros_gz_bridge, gazebo sauvc25.world))
+	$(info   bringup-sauvc-poles - tmux 3-window bringup (sitl, bridge ros_gz_bridge, gazebo sauvc_poles.world))
 	$(info   bringdown         - Stop all bringup containers (-t 0))
 	$(info     Flags: NO_ARDUPILOT=1 (skip SITL))
 	$(info     Attach: tmux attach -t mira-<comp>  Detach: Ctrl-b d  Kill: tmux kill-session -t mira-<comp>)
